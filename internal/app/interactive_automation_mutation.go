@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"sort"
@@ -286,6 +287,17 @@ func applyInteractiveAutomationPlanSaying(
 	}
 	if err := applyDatabaseGraphMutationWithOptions(app, doc, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID,
 		authorization.Page.Id, author, operations, nil, databaseRecordMutationOptions{PreserveEditStampsOf: relationMirrorRows(settled.own, operations)}); err != nil {
+		return false, graphChangedParts{}, err
+	}
+	// A run's rows keep their date reminders and deadline notices as a
+	// person's change does, for whoever it runs as.
+	now := time.Now()
+	if err := reconcileDatabaseDateReminders(context.Background(), app, authorization.Workspace.WorkspaceID,
+		authorization.Page.Id, authorization.Workspace.PrincipalID, operations, now); err != nil {
+		return false, graphChangedParts{}, err
+	}
+	if err := reconcileDatabaseDeadlines(context.Background(), app, authorization.Workspace.WorkspaceID,
+		authorization.Page.Id, authorization.Workspace.PrincipalID, operations, now); err != nil {
 		return false, graphChangedParts{}, err
 	}
 	if err := settled.admitPairWork(app, authorization); err != nil {
